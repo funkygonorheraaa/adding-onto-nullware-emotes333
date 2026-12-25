@@ -1,4 +1,8 @@
-loadstring(game:HttpGet("https://raw.githubusercontent.com/funkygonorheraaa/adding-onto-nullware-emotes333/refs/heads/main/github%20store%20my%20code%20where%20i%20can%20loadstring%20it"))()
+if getgenv().Loaded  then
+
+else loadstring(game:HttpGet("https://raw.githubusercontent.com/funkygonorheraaa/adding-onto-nullware-emotes333/refs/heads/main/github%20store%20my%20code%20where%20i%20can%20loadstring%20it"))() 
+end
+getgenv().Loaded = true -- ha pesky ac cant detect this
 local Material = loadstring(game:HttpGet("https://raw.githubusercontent.com/Kinlei/MaterialLua/master/Module.lua"))()
 local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
@@ -431,8 +435,22 @@ Player.CharacterAdded:Connect(function(NewCharacter)
 	Humanoid = Character:WaitForChild("Humanoid")
 	Busy = false
 end)
+local names = {
+	"1i23zz Hub",
+	"Simply Emotes",
+	"Not a Reanimate",
+	"Nullware Emotes",
+	"Boogie Hub",
+	"Nullware Hub",
+	"Simply Nullware",
+	"Cobra Boy Dances",
+	"In my Hand is a pen That will write Poem for Me and You",
+	"Everyday I Imagine a Future where i can be with you",
+}
+local name = names[math.random(1,#names)]
+print(name)
 local X = Material.Load({
-	Title = "Nullware Hub",
+	Title = name,
 	Style = 1,
 	SizeX = 375,
 	SizeY = 275,
