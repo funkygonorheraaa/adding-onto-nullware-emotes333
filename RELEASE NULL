@@ -1,0 +1,901 @@
+loadstring(game:HttpGet("https://raw.githubusercontent.com/funkygonorheraaa/adding-onto-nullware-emotes333/refs/heads/main/github%20store%20my%20code%20where%20i%20can%20loadstring%20it"))()
+local Material = loadstring(game:HttpGet("https://raw.githubusercontent.com/Kinlei/MaterialLua/master/Module.lua"))()
+local Players = game:GetService("Players")
+local SoundService = game:GetService("SoundService")
+local StarterGui = game:GetService("StarterGui")
+local RunService = game:GetService("RunService")
+local Player = Players.LocalPlayer
+local Character = Player.Character or Player.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+local CurrentAnimation
+local CurrentTrack
+local CurrentAnimationId
+local SecondaryAnimation
+local SecondaryTrack
+local CurrentSound
+local CurrentSoundName
+local CurrentSegmentStart
+local CurrentSegmentEnd
+local Busy = false
+local ChoppyThread = nil
+local LayerTracks = {}
+local CamConn
+local OldOff
+local CurOff
+local CamSpeed = 28
+local function StopCam()
+	if CamConn then
+		pcall(function()
+			CamConn:Disconnect()
+		end)
+		CamConn = nil
+	end
+	if Humanoid and Humanoid.Parent then
+		pcall(function()
+			Humanoid.CameraOffset = OldOff or Vector3.zero
+		end)
+	end
+	OldOff = nil
+	CurOff = nil
+end
+local function StartCam()
+	StopCam()
+	local hrp = Character and Character:FindFirstChild("HumanoidRootPart")
+	local head = Character and Character:FindFirstChild("Head")
+	if not Humanoid or not hrp or not head then
+		return
+	end
+	OldOff = Humanoid.CameraOffset
+	CurOff = OldOff or Vector3.zero
+	CamConn = RunService.RenderStepped:Connect(function(dt)
+		if not CurrentTrack or not CurrentTrack.IsPlaying then
+			return
+		end
+		if not Humanoid.Parent or not hrp.Parent or not head.Parent then
+			return
+		end
+		local ok, target = pcall(function()
+			return (hrp.CFrame + Vector3.new(0, 1.5, 0)):ToObjectSpace(head.CFrame).Position
+		end)
+		if not ok then
+			return
+		end
+		local a = 1 - math.exp(-CamSpeed * math.clamp(dt, 0, 0.1))
+		CurOff = (CurOff or Humanoid.CameraOffset):Lerp(target, a)
+		pcall(function()
+			Humanoid.CameraOffset = CurOff
+		end)
+	end)
+end
+local function PlayNotif()
+	local Notif = Instance.new("Sound")
+	Notif.Parent = SoundService
+	Notif.SoundId = "rbxassetid://122521410562449"
+	Notif.Volume = 0.3
+	Notif.Ended:Connect(function()
+		Notif:Destroy()
+	end)
+	Notif:Play()
+end
+local function StopChoppy()
+	if ChoppyThread then
+		pcall(function()
+			task.cancel(ChoppyThread)
+		end)
+		ChoppyThread = nil
+	end
+end
+local function StartChoppy(track, animSpeed)
+	StopChoppy()
+	if not track then
+		return
+	end
+	local fps = 10
+	local step = 1 / fps
+	local speed = tonumber(animSpeed) or 1 -- ~how could you trust this with anim speed slider~
+	pcall(function()
+		track:AdjustSpeed(0)
+	end)
+	ChoppyThread = task.spawn(function()
+		local last = os.clock()
+		while track and track.IsPlaying and CurrentTrack == track do
+			task.wait(step)
+			if not track or not track.IsPlaying or CurrentTrack ~= track then
+				break
+			end
+			pcall(function()
+				track:AdjustSpeed(0)
+			end)
+			local now = os.clock()
+			local dt = math.clamp(now - last, 0, step * 2)
+			last = now
+			local pos = track.TimePosition
+			local newPos
+			--if speed then
+				newPos = pos + (dt * speed)
+			--[[else
+				newPos = pos + (dt* track.Speed)
+			end]] -- nvm just dont touch it
+			local len = track.Length
+			if len > 0 and newPos >= len then
+				if track.Looped then
+					pcall(function()
+						track.TimePosition = newPos % len
+					end)
+				else
+					pcall(function()
+						track:Stop(0)
+					end)
+					break
+				end
+			else
+				pcall(function()
+					track.TimePosition = newPos
+				end)
+			end
+		end
+	end)
+	return speed -- so we can change it or somethign idk
+end
+local function StopSecondary()
+	if SecondaryTrack then
+		pcall(function()
+			SecondaryTrack:Stop(0.15)
+		end)
+		SecondaryTrack = nil
+	end
+	if SecondaryAnimation then
+		pcall(function()
+			SecondaryAnimation:Destroy()
+		end)
+		SecondaryAnimation = nil
+	end
+end
+local function StartSecondary(AnimationId, AnimationSpeed)
+	if not AnimationId then
+		return
+	end
+	StopSecondary()
+	local Animation = Instance.new("Animation")
+	Animation.AnimationId = "rbxassetid://" .. tostring(AnimationId)
+	local Success, Track = pcall(function()
+		return Humanoid:LoadAnimation(Animation)
+	end)
+	if not Success or not Track then
+		Animation:Destroy()
+		return
+	end
+	Track.Looped = true
+	Track.Priority = Enum.AnimationPriority.Movement
+	SecondaryAnimation = Animation
+	SecondaryTrack = Track
+	Track:Play(0.1, 1, tonumber(AnimationSpeed) or 1)
+end
+local function StopLayers()
+	for _, item in ipairs(LayerTracks) do
+		pcall(function()
+			item.Track:Stop(0.15)
+		end)
+		pcall(function()
+			item.Anim:Destroy()
+		end)
+	end
+	LayerTracks = {}
+end
+local function StartLayers(Layers)
+	StopLayers()
+	if not Layers then
+		return
+	end
+	for _, Layer in ipairs(Layers) do
+		local Anim = Instance.new("Animation")
+		Anim.AnimationId = "rbxassetid://" .. tostring(Layer.Id)
+		local Ok, Track = pcall(function()
+			return Humanoid:LoadAnimation(Anim)
+		end)
+		if Ok and Track then
+			Track.Looped = true
+			Track.Priority = Layer.Priority or Enum.AnimationPriority.Idle
+			Track:Play(
+				0.1,
+				1,
+				tonumber(Layer.Speed) or 1
+			)
+			table.insert(LayerTracks, {
+				Track = Track,
+				Anim = Anim
+			})
+		else
+			Anim:Destroy()
+		end
+	end
+end
+local function loadanim(id)
+	local Animation = Instance.new("Animation")
+	Animation.AnimationId = "rbxassetid://" .. id
+	local Success, Track = pcall(function()
+		return Humanoid:LoadAnimation(Animation)
+	end)
+	return Track
+end
+local function StopEverything(table)
+	StopCam()
+	StopChoppy()
+	StopSecondary()
+	StopLayers()
+	if table then
+		for _, v in table do
+			if v.Id then
+				local Track = loadanim(v.Id)
+				Track:Stop(0.15)
+			end
+			if v.Layers then
+				for _, v in v.Layers do
+					local trak = loadanim(v.Id)
+					trak:Stop(.15)
+				end
+			end
+		end
+	else
+		if Humanoid then
+			for _, track in ipairs(Humanoid:GetPlayingAnimationTracks()) do
+				pcall(function()
+					track:Stop(0.15)
+				end)
+			end
+		end
+	end
+	if CurrentTrack then
+		pcall(function()
+			CurrentTrack:Stop(0.15)
+		end)
+		CurrentTrack = nil
+	end
+	if CurrentAnimation then
+		pcall(function()
+			CurrentAnimation:Destroy()
+		end)
+		CurrentAnimation = nil
+	end
+	CurrentAnimationId = nil
+	if CurrentSound then
+		pcall(function()
+			CurrentSound:Stop()
+			CurrentSound:Destroy()
+		end)
+		CurrentSound = nil
+	end
+	CurrentSoundName = nil
+	for _, s in ipairs(SoundService:GetChildren()) do
+		if s:IsA("Sound") and string.find(s.Name, "Nullware_") then
+			pcall(function()
+				s:Stop()
+				s:Destroy()
+			end)
+		end
+	end
+	if Humanoid and Humanoid.Parent then
+		local ws = Humanoid.WalkSpeed
+		Humanoid.WalkSpeed = 0
+		task.wait()
+		Humanoid.WalkSpeed = ws
+	end
+end
+local function PlayAudio(Name, Url, Volume)
+	Volume = tonumber(Volume) or 1
+	local Path = "Nullware_" .. Name:gsub("[^%w_]", "_") .. ".mp3"
+	if not isfile(Path) then
+		local Success, Data = pcall(function()
+			return game:HttpGet(Url)
+		end)
+		if not Success or not Data or #Data < 1000 then
+			return
+		end
+		writefile(Path, Data)
+	end
+	local ok, asset = pcall(function()
+		return getcustomasset(Path)
+	end)
+	if not ok or not asset then
+		return
+	end
+	local Sound = Instance.new("Sound")
+	Sound.Name = "Nullware_" .. Name
+	Sound.Parent = SoundService
+	Sound.SoundId = asset
+	Sound.Volume = Volume
+	Sound.Looped = true
+	Sound:Play()
+	CurrentSound = Sound
+	CurrentSoundName = Name
+	return Sound
+end
+local function WaitForLoaded(Track)
+	local Start = os.clock()
+	while Track and Track.Length <= 0 do
+		if os.clock() - Start > 5 then
+			return false
+		end
+		task.wait()
+	end
+	return Track ~= nil
+end
+local globalspeed_mul = 1
+local choppythreadspeed = {}
+local musicTracks = {}
+local function PlayAnimation(
+	AnimationId,
+	AudioName,
+	AudioUrl,
+	Volume,
+	Priority,
+	AnimationSpeed,
+	Choppy,
+	SegmentStart,
+	SegmentEnd,
+	SecondaryId,
+	SecondarySpeed,
+	Layers,
+	table
+)
+	AnimationSpeed = tonumber(AnimationSpeed) * globalspeed_mul or 1 * globalspeed_mul
+	if Busy then
+		return
+	end
+	Busy = true
+	AnimationId = tostring(AnimationId)
+	if CurrentAnimationId == AnimationId then
+		StopEverything(table)
+		Busy = false
+		return
+	end
+	StopEverything(table)
+	if AudioUrl then
+		musicTracks[#musicTracks+1] = PlayAudio(AudioName, AudioUrl, Volume)
+	end
+	local Animation = Instance.new("Animation")
+	Animation.AnimationId = "rbxassetid://" .. AnimationId
+	local Success, Track = pcall(function()
+		return Humanoid:LoadAnimation(Animation)
+	end)
+	if not Success or not Track then
+		Animation:Destroy()
+		Busy = false
+		return
+	end
+	Track.Looped = true
+	Track.Priority = Priority or 3--Enum.AnimationPriority.Action
+	CurrentAnimation = Animation
+	CurrentTrack = Track
+	CurrentAnimationId = AnimationId
+	CurrentSegmentStart = SegmentStart
+	CurrentSegmentEnd = SegmentEnd
+	if Choppy then
+		Track:Play(0.12, 1, 0)
+		pcall(function()
+			Track:AdjustSpeed(0)
+		end)
+		choppythreadspeed[#choppythreadspeed+1] = StartChoppy(Track, AnimationSpeed)
+	else
+		Track:Play(0.1)
+		if AnimationSpeed then
+			Track:AdjustSpeed(AnimationSpeed)
+		end
+	end
+	if SegmentStart then
+		pcall(function() Track.TimePosition = SegmentStart end)
+	end
+	if SegmentStart and SegmentEnd then
+		task.spawn(function()
+			while CurrentTrack == Track
+				and CurrentAnimationId == AnimationId
+				and Track.IsPlaying do
+				task.wait(0.03)
+				if CurrentTrack ~= Track or not Track.IsPlaying then
+					break
+				end
+				if Track.TimePosition >= SegmentEnd then
+					pcall(function()
+						Track.TimePosition = SegmentStart
+					end)
+				elseif Track.TimePosition < SegmentStart then
+					pcall(function()
+						Track.TimePosition = SegmentEnd -- to support negative values of speed uhh also looks weird on choppy so dont try it
+					end)
+				end
+			end
+		end)
+	end
+	task.spawn(function()
+		if not WaitForLoaded(Track) then
+			return
+		end
+		task.wait(0.1)
+		if CurrentTrack == Track
+			and CurrentAnimationId == AnimationId
+			and Track.IsPlaying then
+			if SecondaryId then
+				StartSecondary(SecondaryId, SecondarySpeed or 1)
+			end
+			StartLayers(Layers)
+		end
+	end)
+	StartCam()
+	Busy = false
+	return Track
+end
+local Animations = {}
+Player.CharacterAdded:Connect(function(NewCharacter)
+	StopEverything(Animations)
+	Character = NewCharacter
+	Humanoid = Character:WaitForChild("Humanoid")
+	Busy = false
+end)
+local X = Material.Load({
+	Title = "Nullware Hub",
+	Style = 1,
+	SizeX = 375,
+	SizeY = 275,
+	Theme = "Dark",
+})
+local Page1 = X.New({
+	Title = "R6 ANIMATIONS"
+})
+
+local Animations = {
+	{
+		Name = "Scenario",
+		Id = 74584932467049,
+		Song = "Scenario",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/Fortnite%20-%20Scenario%20Emote%20(Beat).mp3",
+		Speed = 1,
+		Layers = {
+			{Id = 182435998},
+		}
+	},
+	{
+		Name = "Headlock",
+		Id = 115314801778772,
+		Song = "Headlock",
+		Url = "https://github.com/GUICLOUDS/Music/raw/refs/heads/main/DIA%20DELICIA%20-%20MC%20STAFF,%20NAKAMA%20(SLOWED).mp3",
+		Speed = 1
+	},
+	{
+		Name = "Jamal Celebrate",
+		Id = 108131960617047,
+		Song = "Jamal",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/20260901_19_11_16_305-mc-mc.mp3",
+		Speed = 1
+	},
+	{
+		Name = "caramelldansen",
+		Id = 72585717986668,
+		Song = "Caramel",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/Caramella%20Girls%20-%20Caramelldansen%20HD%20Version%20(Swedish%20Original).mp3",
+		Speed = 1,
+		
+	},
+	{
+		Name = "ChronoShift",
+		Id = 131483538281639,
+		Song = "Chronoshift",
+		Url = "https://github.com/GUICLOUDS/Music/raw/refs/heads/main/Can%27t%20Killean%20the%20Zilean%20%20Chronoshift%20dance..mp3",
+		Speed = 1
+	},
+	{
+		Name = "Springtrap",
+		Id = 123275408510473,
+		Song = "Springtrap",
+		Url = "https://github.com/GUICLOUDS/Music/raw/refs/heads/main/springtrap.mp3",
+		Speed = 1,
+		Layers = {
+			{Id = 182435998},
+		}
+	},
+	{
+		Name = "YEET",
+		Id = 119921352385180,
+		Song = "YEET",
+		Url = "https://github.com/GUICLOUDS/Music/raw/refs/heads/main/YEET!.mp3",
+		Speed = 1,
+		Volume = 10,
+		Layers = {
+			{Id = 182491368},
+		}
+	},
+	{
+		Name = "Gangnam Style",
+		Id = 71458103403572,
+		Song = "Gangnam Style",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/PSY%20-%20Gangnam%20style%20(Lyrics%20with%20English%20meaning).mp3",
+		Speed = 1
+	},
+    {
+    Name = "Friday Night",
+    Id = 95896191411898,
+    Song = "Friday Night",
+    Url = "https://github.com/circIe6/song/raw/refs/heads/main/Friday%20Night.mp3",
+    Speed = 2
+},
+	{
+		Name = "Prince",
+		Id = 116039039975226,
+		Song = "Prince",
+		Url = "https://raw.githubusercontent.com/circIe6/song/main/DUDE.mp3",
+		Speed = 1,
+		Volume = 4,
+		SegmentStart = 0,
+		SegmentEnd = 2.057,
+		Layers = {
+			{Id = 122342062, Priority = Enum.AnimationPriority.Movement},
+			{Id = 182491368},
+		}
+	},
+	{
+		Name = "Hugo",
+		Id = 116039039975226,
+		Song = "Prince",
+		Url = "https://raw.githubusercontent.com/circIe6/song/main/DUDE.mp3",
+		Speed = 1,
+		Volume = 4,
+		Layers = {
+			{Id = 122342062, Priority = Enum.AnimationPriority.Movement},
+			{Id = 182491368},
+		}
+	},
+	{
+		Name = "Boogie Down",
+		Id = 75234854039149,
+		Song = "Boogie",
+		Url = "https://raw.githubusercontent.com/circIe6/song/main/FUNKEDUP.mp3",
+		Speed = 1
+	},
+	{
+		Name = "Magnetic",
+		Id = 101931254158613,
+		Song = "Magnetic",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/ILLIT%20-%20Magnetic%20(Lyrics)-mc%20(1).mp3",
+		Speed = 1,
+		Layers = {
+			{Id = 182491368},
+		}
+	},
+	{
+		Name = "Eye Out",
+		Id = 97063997832628,
+		Song = "EyesOut",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/20260825_22_15_16_269-mc.mp3",
+		Speed = 1,
+		Layers = {
+			{Id = 182435998},
+			{Id = 182491368},
+		}
+	},
+	{
+		Name = "Chinese Dance",
+		Id = 111821486533438,
+		Song = "ChineseDance",
+		Url = "https://github.com/GUICLOUDS/Music/raw/refs/heads/main/Chinese%20Dance.mp3",
+		Speed = 1,
+		Layers = {
+			{Id = 182435998},
+			{Id = 182491368},
+		}
+	},
+	{
+		Name = "Tenna Dance",
+		Id = 75202452138001,
+		Song = "Tenna",
+		Url = "https://github.com/GUICLOUDS/Music/raw/refs/heads/main/27.%20Its%20TV%20Time!%20(DELTARUNE%20Chapter%2034%20Soundtrack)%20-%20Toby%20Fox.mp3",
+		Speed = 1.524
+	},
+	{
+		Name = "BirdBrain",
+		Id = 99633345084990,
+		Song = "BirdBrain",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/20260903_20_31_41_404-mc%20(1)-mc.mp3",
+		Speed = 0.304
+	},
+	{
+		Name = "ASSUMPTIONS",
+		Id = 110314412967907,
+		Song = "Assumptions",
+		Url = "https://github.com/GUICLOUDS/Music/raw/refs/heads/main/Assumptions.mp3",
+		Speed = 1,
+		Layers = {
+			{Id = 182491368},
+		}
+	},
+	{
+		Name = "Kwik Flip",
+		Id = 79596681420254,
+		Song = "KwikNew",
+		Url = "https://github.com/anhubuniversal-create/Obfuscation-/raw/refs/heads/main/lv_0_20260806002743.mp3",
+		Speed = 1,
+		Layers = {
+			{Id = 182491368},
+			{Id = 182435998},
+		}
+	},
+	{
+		Name = "UNLOCK IT",
+		Id = 135189118379079,
+		Song = "UnlockIt",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/Charli%20XCX%20-%20Unlock%20It%20(feat.%20Kim%20Petras%20and%20Jay%20Park)%20%5BOfficial%20Audio%5D.mp3",
+		Speed = 0.703
+	},
+	{
+		Name = "Who is you?",
+		Id = 96279387081956,
+		Song = "Who is you",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/Ninjas%20Jump%20Around%20%23idjrock.mp3",
+		Speed = 1,
+		Volume = 2,
+		SegmentStart = 0,
+		SegmentEnd = 3.89,
+	},
+	{
+		Name = "rambunctious",
+		Id = 136639141663760,
+		Song = "Rambunctionous",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/Rambunctious%20-%20Fortnite%20Emote.mp3",
+		Speed = 1,
+		SegmentStart = 0,
+		SegmentEnd = 3.6
+	},
+	{
+		Name = "Domino",
+		Id = 77188546825645,
+		Song = "Domino",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/20260902_18_53_56_747-mc.mp3",
+		Speed = 1,
+		SegmentStart = 0,
+		SegmentEnd = 6.3
+	},
+	{
+		Name = "Orange Justice",
+		Id = 111401441614071,
+		Song = "Orange",
+		Url = "https://github.com/funkygonorheraaa/adding-onto-nullware-emotes333/raw/refs/heads/main/orange.mp3",
+		Speed = 1,
+		Layers = {
+			{Id = 182491368},
+		}
+	},
+	{
+		Name = "She Bugging",
+		Id = 128922184399582,
+		Song = "She Bugging (Whatchu Gonna Do)",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/km_20260827_360p_60f_20260827_071031-mc.mp3",
+		Speed = 0.59,
+		Layers = {
+			{Id = 182491368},
+		}
+	},
+	{
+		Name = "Bounce",
+		Id = 73607303336585,
+		Song = "Bounce",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/bouncin.mp3",
+		Speed = 0.1993,
+		Choppy = true
+	},
+	{
+		Name = "Cory",
+		Id = 73607303336585,
+		Song = "Bounce",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/bouncin.mp3",
+		Speed = 0.1993,
+		Choppy = true,
+		SegmentStart = 5,
+		SegmentEnd = 5.3
+	},
+	{
+		Name = "dj khaled",
+		Id = 73607303336585,
+		Song = "Bounce",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/bouncin.mp3",
+		Speed = 0.1993,
+		Choppy = true,
+		SegmentStart = 2.8,
+		SegmentEnd = 3
+	},
+	{
+		Name = "boss baby hubert dance",
+		Id = 73607303336585,
+		Song = "Bounce",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/bouncin.mp3",
+		Speed = 0.1993,
+		Choppy = true,
+		SegmentStart = 3.8,
+		SegmentEnd = 4.1
+	},
+    {
+    Name = "Stereo Tuffies",
+    Id = 75848422479936,
+    Song = "Stereo Tuffies",
+    Url = "https://github.com/circIe6/song/raw/refs/heads/main/Stereo%20Tuffies.mp3",
+    Speed = 1
+},
+	{
+		Name = "Dance Alone",
+		Id = 135043025679916,
+		Song = "Dance Alone",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/The%20Vanished%20People%20-%20DANCE%20ALONE%20(feat.%20Hashimero)%20%5BOfficial%20Lyric%20Video%5D%20(2).mp3",
+		Speed = 1,
+		SegmentStart = 0,
+		SegmentEnd = 3.7
+	},
+	{
+		Name = "Blood Pop",
+		Id = 135043025679916,
+		Song = "Blood Pop",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/Syko%20-%20%23BrooklynBloodPop%21%20(Lyrics).mp3",
+		Speed = 1,
+		SegmentStart = 4,
+		SegmentEnd = 7.63
+	},
+	{
+		Name = "Bang Bang",
+		Id = 135043025679916,
+		Song = "Bang Bang A",
+		Url = "https://github.com/GUICLOUDS/EMOTES/raw/refs/heads/main/bang%20bang%20bang%20(good%20part%20looped)-%20bbpanzu.mp3",
+		Speed = 1,
+		SegmentStart = 8.17,
+		SegmentEnd = 9.9
+	},
+	{
+		Name = "jiggy",
+		Id = 124458402677336,
+		Song = "Jiggy",
+		Url = "https://github.com/circIe6/song/raw/refs/heads/main/jiggy.mp3",
+		Speed = 1
+	},
+}
+local tracks = {} -- so we can stop the animations instead of just stopping all animatiions instead/ nvm its scrapped
+for _, Emote in ipairs(Animations) do
+	local E = Emote
+	Page1.Button({
+		Text = "[R6] " .. E.Name,
+		Callback = function()
+			local track = PlayAnimation(
+				E.Id,
+				E.Song,
+				E.Url,
+				E.Volume,
+				Enum.AnimationPriority.Action,
+				E.Speed,
+				E.Choppy,
+				E.SegmentStart,
+				E.SegmentEnd,
+				E.SecondaryId,
+				E.SecondarySpeed,
+				E.Layers,
+				Animations
+			)
+			pcall(function() track.TimePosition = tonumber(E.SegmentStart) or 0 end) -- i guess
+			PlayNotif()
+		end
+	})
+end
+StarterGui:SetCore("SendNotification", {
+	Title = "Nullware Hub",
+	Text = "R6 animations loaded.",
+	Icon = "rbxassetid://6238540373",
+	Duration = 5
+})
+PlayNotif()
+local Page2 = X.New({
+	Title = "Settings"
+})
+globalspeed_mul = 1
+Page2.Slider({
+    Text = "Animation Speed",
+    Min = -1,
+    Max = 5,
+    Def = 1,
+    Precision = 0.5, 
+    Callback = function(Value)
+        globalspeed_mul = Value
+		if Animations then
+			for _, v in Animations do
+				if v.Id then
+					local Track = loadanim(v.Id)
+					if not v.Choppy then
+						if Track.IsPlaying then
+							local pos = Track.TimePositon
+							Track:AdjustSpeed(Value)
+							Track:Play()
+							Track.TimePosition = pos or tonumber(v.SegmentStart)
+						end
+					else
+						if Track.IsPlaying then
+							Track:AdjustSpeed(0)
+							for _, e in choppythreadspeed do
+								e.Speed = v.Speed * Value
+							end
+						end
+					end
+					--Track:Play()
+					if v.Layers then
+						for _, v in v.Layers do
+							local Track = loadanim(v.Id)
+							if Track.IsPlaying then
+								local pos = Track.TimePositon
+								Track:AdjustSpeed(Value)
+								Track:Play()
+								Track.TimePosition = pos or tonumber(v.SegmentStart)
+							end
+						end
+					end
+				end
+			end
+		end
+
+		for _, v in Humanoid:GetPlayingAnimationTracks() do
+			v:AdjustSpeed(Value)
+		end
+    end
+})
+Page2.Button({
+	Text = "reset speed",
+	Callback = function()
+		if Animations then
+			for _, v in Animations do
+				if v.Id and not v.Choppy then
+					globalspeed_mul = 1
+					local Track = loadanim(v.Id)
+					--local pos = Track.TimePosition
+					Track:AdjustSpeed(1)
+				else
+					globalspeed_mul = 1
+					local Track = loadanim(v.Id)
+					--local pos = Track.TimePosition
+					Track:AdjustSpeed(0)
+					for _, ve in choppythreadspeed do
+						ve = v.Speed
+					end	
+				end
+			end
+		else
+			for _, v in Humanoid:GetPlayingAnimationTracks() do
+				v:AdjustSpeed(1)
+			end
+		end
+	end
+})
+MusicVolume = 1
+Page2.Slider({
+    Text = "Emote Music Volume",
+    Min = 0,
+    Max = 2,
+    Def = 1,
+    Precision = .1, 
+    Callback = function(Value)
+		MusicVolume = Value
+		for _, v in musicTracks do
+			v.Volume = Value
+		end
+    end
+})
+local Page3 = X.New({
+	Title = "Credits"
+})
+Page3.Label({
+	Text = "Animation Id god: isnetworkowner"
+})
+Page3.Label({ Text = "other stuff: landscape_buhh"})
+Page3.Label({ Text = "coolhack: logging our animations and making isnetwo-"})
+Page3.Label({ Text = "-rkowner so angry he released this"})
+Page3.Button({
+	Text = "click here to learn more cuz labels dont support wrap" ,
+	Callback = function()
+		print("to start it off; i was in fencing just doing a whole lot of nothing. random purple dude starts hitting it and i realized hey i have those animations and then i was like wtf i dont have those animations. only downside to flexing your validated anims is that skids can log them, and cool hack was there like the guy who uploaded his really bad vibe coded gui of OUR animations to scriptblox well so now randoms are emoting in fencing so isnetworkowner sees this and his like `logger logger you animation logger`, later finds out its actually a script made by someone else; AND THEY ARE TAKING ALL THE CREDIT! so isnetworkowner decides to upload his better gui and take the credit")
+		StarterGui:SetCore("SendNotification", {
+			Title = "its in your console",
+			Text = "",
+			Duration = 6
+		})
+	end
+
+})
