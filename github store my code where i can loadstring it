@@ -1,0 +1,211 @@
+-- // INSTANCES: 16 | SCRIPTS: 1 | MODULES: 0 \\ --
+
+local UI = {}
+
+-- // StarterGui.readme \\ --
+UI["1"] = Instance.new("ScreenGui", game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"))
+UI["1"]["Name"] = [[readme]]
+UI["1"]["ZIndexBehavior"] = Enum.ZIndexBehavior.Sibling
+
+-- // StarterGui.readme.LocalScript \\ --
+UI["2"] = Instance.new("LocalScript", UI["1"])
+
+
+-- // StarterGui.readme.Main \\ --
+UI["3"] = Instance.new("Frame", UI["1"])
+UI["3"]["BorderSizePixel"] = 0
+UI["3"]["BackgroundColor3"] = Color3.fromRGB(18, 18, 18)
+UI["3"]["Size"] = UDim2.new(0.877, 0, 0.867, 0)
+UI["3"]["Position"] = UDim2.new(0.0615, 0, 0.06568, 0)
+UI["3"]["Name"] = [[Main]]
+UI["3"]["BorderColor3"] = Color3.fromRGB(0, 0, 0)
+UI["3"]["BackgroundTransparency"] = 0.4
+
+-- // StarterGui.readme.Main.UICorner \\ --
+UI["4"] = Instance.new("UICorner", UI["3"])
+
+
+-- // StarterGui.readme.Main.windc \\ --
+UI["5"] = Instance.new("Frame", UI["3"])
+UI["5"]["BorderSizePixel"] = 0
+UI["5"]["BackgroundColor3"] = Color3.fromRGB(18, 18, 18)
+UI["5"]["Size"] = UDim2.new(1, 0, 0.05, 0)
+UI["5"]["Name"] = [[windc]]
+UI["5"]["BorderColor3"] = Color3.fromRGB(0, 0, 0)
+UI["5"]["BackgroundTransparency"] = 0.6
+
+-- // StarterGui.readme.Main.windc.UICorner \\ --
+UI["6"] = Instance.new("UICorner", UI["5"])
+
+
+-- // StarterGui.readme.Main.windc.TextLabel \\ --
+UI["7"] = Instance.new("TextLabel", UI["5"])
+UI["7"]["TextWrapped"] = true
+UI["7"]["BorderSizePixel"] = 0
+UI["7"]["TextSize"] = 32
+UI["7"]["TextScaled"] = true
+UI["7"]["BackgroundColor3"] = Color3.fromRGB(255, 255, 255)
+UI["7"]["TextColor3"] = Color3.fromRGB(255, 255, 255)
+UI["7"]["FontFace"] = Font.new([[rbxasset://fonts/families/SourceSansPro.json]], Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+UI["7"]["Size"] = UDim2.new(0.48185, 0, 0.98461, 0)
+UI["7"]["BackgroundTransparency"] = 1
+UI["7"]["BorderColor3"] = Color3.fromRGB(0, 0, 0)
+UI["7"]["Text"] = [[ReadMe]]
+UI["7"]["Position"] = UDim2.new(0.25896, 0, 0, 0)
+
+-- // StarterGui.readme.Main.scrollingtext \\ --
+UI["8"] = Instance.new("ScrollingFrame", UI["3"])
+UI["8"]["Active"] = true
+UI["8"]["BorderSizePixel"] = 0
+UI["8"]["Position"] = UDim2.new(0.00752, 0, 0.06765, 0)
+UI["8"]["BackgroundColor3"] = Color3.fromRGB(33, 33, 33)
+UI["8"]["Size"] = UDim2.new(0.91636, 0, 0.79716, 0)
+UI["8"]["ScrollBarImageColor3"] = Color3.fromRGB(0, 0, 0)
+UI["8"]["Name"] = [[scrollingtext]]
+UI["8"]["BorderColor3"] = Color3.fromRGB(0, 0, 0)
+
+-- // StarterGui.readme.Main.scrollingtext.TextLabel \\ --
+UI["9"] = Instance.new("TextLabel", UI["8"])
+UI["9"]["TextWrapped"] = true
+UI["9"]["BorderSizePixel"] = 0
+UI["9"]["TextXAlignment"] = Enum.TextXAlignment.Left
+UI["9"]["TextStrokeColor3"] = Color3.fromRGB(51, 51, 51)
+UI["9"]["TextSize"] = 19
+UI["9"]["TextYAlignment"] = Enum.TextYAlignment.Top
+UI["9"]["BackgroundColor3"] = Color3.fromRGB(255, 255, 255)
+UI["9"]["TextColor3"] = Color3.fromRGB(255, 255, 255)
+UI["9"]["FontFace"] = Font.new([[rbxasset://fonts/families/SourceSansPro.json]], Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+UI["9"]["Size"] = UDim2.new(1, 0, 1, 0)
+UI["9"]["BackgroundTransparency"] = 1
+UI["9"]["BorderColor3"] = Color3.fromRGB(0, 0, 0)
+UI["9"]["Text"] = [[HEY! are  you reading?, good cause i cant get over this its just so irritating, its just so irritating, theres been a script kiddie on script blox who LOGGED OUR ANIMATIONS!!! then put them into his own vibe coded script, the name of the skid is c00lhack and the script is "R6 Epic Dances" well how did the animations get leaked anyways. simulation radius is partly to blame for playing them infront of skids, also you have no reasonable justifcation to play the invisible animation infront of them like oh wow good job dude, i just wanted to say that R6 Epic Dances is a COPY and RIP OFF also its poorly put together even my emote wheel is better but im never releasing it, also dont use r6 epic dances cause this one is clearly better with music and a animation speed slider whenever you are ready click ok and say you read it all toggle thing]]
+UI["9"]["Position"] = UDim2.new(0, 0, -0, 0)
+
+-- // StarterGui.readme.Main.Readit \\ --
+UI["a"] = Instance.new("TextButton", UI["3"])
+UI["a"]["TextSize"] = 100
+UI["a"]["TextColor3"] = Color3.fromRGB(255, 255, 255)
+UI["a"]["BackgroundColor3"] = Color3.fromRGB(56, 56, 56)
+UI["a"]["FontFace"] = Font.new([[rbxasset://fonts/families/SourceSansPro.json]], Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+UI["a"]["BackgroundTransparency"] = 1
+UI["a"]["Size"] = UDim2.new(0.04668, 0, 0.09978, 0)
+UI["a"]["Name"] = [[Readit]]
+UI["a"]["BorderColor3"] = Color3.fromRGB(0, 0, 0)
+UI["a"]["Text"] = [[]]
+UI["a"]["Position"] = UDim2.new(0.01195, 0, 0.88193, 0)
+
+-- // StarterGui.readme.Main.Readit.UICorner \\ --
+UI["b"] = Instance.new("UICorner", UI["a"])
+UI["b"]["BottomRightRadius"] = UDim.new(0, 1000)
+UI["b"]["BottomLeftRadius"] = UDim.new(0, 1000)
+UI["b"]["TopRightRadius"] = UDim.new(0, 1000)
+UI["b"]["TopLeftRadius"] = UDim.new(0, 1000)
+UI["b"]["CornerRadius"] = UDim.new(0, 1000)
+
+-- // StarterGui.readme.Main.Readit.UIStroke \\ --
+UI["c"] = Instance.new("UIStroke", UI["a"])
+UI["c"]["Transparency"] = 0.5
+UI["c"]["Thickness"] = 14
+UI["c"]["Color"] = Color3.fromRGB(18, 18, 18)
+UI["c"]["ApplyStrokeMode"] = Enum.ApplyStrokeMode.Border
+UI["c"]["BorderStrokePosition"] = Enum.BorderStrokePosition.Center
+
+-- // StarterGui.readme.Main.okay \\ --
+UI["d"] = Instance.new("TextButton", UI["3"])
+UI["d"]["TextWrapped"] = true
+UI["d"]["TextSize"] = 80
+UI["d"]["TextScaled"] = true
+UI["d"]["TextColor3"] = Color3.fromRGB(255, 255, 255)
+UI["d"]["BackgroundColor3"] = Color3.fromRGB(56, 56, 56)
+UI["d"]["FontFace"] = Font.new([[rbxasset://fonts/families/SourceSansPro.json]], Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+UI["d"]["BackgroundTransparency"] = 1
+UI["d"]["Size"] = UDim2.new(0.09274, 0, 0.09687, 0)
+UI["d"]["Name"] = [[okay]]
+UI["d"]["BorderColor3"] = Color3.fromRGB(0, 0, 0)
+UI["d"]["Text"] = [[okay]]
+UI["d"]["Position"] = UDim2.new(0.17484, 0, 0.88095, 0)
+
+-- // StarterGui.readme.Main.okay.UICorner \\ --
+UI["e"] = Instance.new("UICorner", UI["d"])
+UI["e"]["BottomRightRadius"] = UDim.new(0, 16)
+UI["e"]["BottomLeftRadius"] = UDim.new(0, 16)
+UI["e"]["TopRightRadius"] = UDim.new(0, 16)
+UI["e"]["TopLeftRadius"] = UDim.new(0, 16)
+UI["e"]["CornerRadius"] = UDim.new(0, 16)
+
+-- // StarterGui.readme.Main.okay.UIStroke \\ --
+UI["f"] = Instance.new("UIStroke", UI["d"])
+UI["f"]["Transparency"] = 0.5
+UI["f"]["Thickness"] = 8.8
+UI["f"]["Color"] = Color3.fromRGB(18, 18, 18)
+UI["f"]["ApplyStrokeMode"] = Enum.ApplyStrokeMode.Border
+UI["f"]["BorderStrokePosition"] = Enum.BorderStrokePosition.Center
+
+-- // StarterGui.readme.Main.TextLabel \\ --
+UI["10"] = Instance.new("TextLabel", UI["3"])
+UI["10"]["TextWrapped"] = true
+UI["10"]["Interactable"] = false
+UI["10"]["BorderSizePixel"] = 0
+UI["10"]["TextSize"] = 28
+UI["10"]["TextScaled"] = true
+UI["10"]["BackgroundColor3"] = Color3.fromRGB(0, 0, 0)
+UI["10"]["TextColor3"] = Color3.fromRGB(255, 255, 255)
+UI["10"]["FontFace"] = Font.new([[rbxasset://fonts/families/SourceSansPro.json]], Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+UI["10"]["Size"] = UDim2.new(0.12941, 0, 0.10045, 0)
+UI["10"]["BackgroundTransparency"] = 1
+UI["10"]["BorderColor3"] = Color3.fromRGB(0, 0, 0)
+UI["10"]["Text"] = [[yes bro i read it ok now let me through]]
+UI["10"]["Position"] = UDim2.new(0.01857, 0, 0.91642, 0)
+
+-- // StarterGui.readme.LocalScript \\ --
+local function SCRIPT_2()
+local script = UI["2"]
+	local loaded
+	local frame = script.Parent:FindFirstChild("Main")
+	local parent = script.Parent
+	local readytorun = false
+	local blureffect
+	if frame then
+	    loaded = true
+	    blureffect = Instance.new("BlurEffect",game.Lighting)
+	    
+	else
+	    error("Fatal Error!")
+	    --loaded = false
+	    return
+	end
+	if local readit = frame:FindFirstChild("Readit") then
+	    readit.MouseButton1Click:Connect(function()
+	        if readit.Text == "x" then
+	            readit.Text = ""
+	        else
+	            readit.Text = "x"
+	        end
+	    end)
+	end
+	if local okay = frame:FindFirstChild("okay") then
+	    okay.MouseButton1Click:Connect(function()
+	        if local readit = frame:FindFirstChild("Readit") then
+	            if readit.Text ~= "x" then
+	                return
+	            end
+	        end
+	        frame:Destroy()
+	        repeat
+	            task.wait()
+	            blureffect.Size -= 0.1
+	        until blureffect.Size <= 0
+	        readytorun = true
+	        --parent = nil
+	    end)
+	end
+	repeat
+	    task.wait()
+	until readytorun
+	parent.Enabled = false
+	--print("ok ready to run")
+	parent:Destroy()
+end
+task.spawn(SCRIPT_2)
+
+return UI["1"], require;
