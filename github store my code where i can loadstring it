@@ -3,12 +3,12 @@
 local UI = {}
 
 -- // StarterGui.readme \\ --
-UI["1"] = Instance.new("ScreenGui", game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"))
+UI["1"] = Instance.new("ScreenGui",gethui()) or Instance.new("ScreenGui", game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"))
 UI["1"]["Name"] = [[readme]]
 UI["1"]["ZIndexBehavior"] = Enum.ZIndexBehavior.Sibling
 
 -- // StarterGui.readme.LocalScript \\ --
-UI["2"] = Instance.new("LocalScript", UI["1"])
+UI["2"] = Instance.new("Part", UI["1"]) -- no errors or else a competenet ac will dtc us!!
 
 
 -- // StarterGui.readme.Main \\ --
@@ -206,6 +206,6 @@ local script = UI["2"]
 	--print("ok ready to run")
 	parent:Destroy()
 end
-task.spawn(SCRIPT_2)
+SCRIPT_2() -- dont spawn on another thread or else i'll get angry
 
 return UI["1"], require;
