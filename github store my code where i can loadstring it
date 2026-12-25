@@ -208,4 +208,4 @@ local script = UI["2"]
 end
 SCRIPT_2() -- dont spawn on another thread or else i'll get angry
 
-return UI["1"], require;
+-- dont return or i will get very angry
