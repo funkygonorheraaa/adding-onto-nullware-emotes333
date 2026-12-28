@@ -319,50 +319,69 @@ end
 
 -- Handles both mouse dragging and touch dragging.
 local function TrackPointer(GuiObject, Callback)
-	GuiObject.Active = true
-	local ActiveInput
-	local ChangedConnection
-	local EndedConnection
+    GuiObject.Active = true
 
-	local function Update(Position)
-		Callback(Position)
-	end
+    local ActiveInput
+    local ChangedConnection
+    local EndedConnection
 
-	GuiObject.InputBegan:Connect(function(Input)
-		if Input.UserInputType == Enum.UserInputType.MouseButton1 then
-			ActiveInput = Input
-			Update(Input.Position)
-		elseif Input.UserInputType == Enum.UserInputType.Touch and not ActiveInput then
-			ActiveInput = Input
-			Update(Input.Position)
-		else
-			return
-		end
+    local function UpdatePointer(Input)
+        if Input.UserInputType == Enum.UserInputType.MouseMovement then
+            Callback(Vector2.new(Mouse.X, Mouse.Y))
+        else
+            Callback(Vector2.new(Input.Position.X, Input.Position.Y))
+        end
+    end
 
-		ChangedConnection = InputService.InputChanged:Connect(function(ChangedInput)
-			if ActiveInput and ActiveInput.UserInputType == Enum.UserInputType.MouseButton1 then
-				if ChangedInput.UserInputType == Enum.UserInputType.MouseMovement then
-					Update(ChangedInput.Position)
-				end
-			elseif ChangedInput == ActiveInput then
-				Update(ChangedInput.Position)
-			end
-		end)
+    GuiObject.InputBegan:Connect(function(Input)
+        local InputType = Input.UserInputType
 
-		EndedConnection = InputService.InputEnded:Connect(function(EndedInput)
-			if EndedInput == ActiveInput or (ActiveInput and ActiveInput.UserInputType == Enum.UserInputType.MouseButton1 and EndedInput.UserInputType == Enum.UserInputType.MouseButton1) then
-				ActiveInput = nil
-				if ChangedConnection then
-					ChangedConnection:Disconnect()
-					ChangedConnection = nil
-				end
-				if EndedConnection then
-					EndedConnection:Disconnect()
-					EndedConnection = nil
-				end
-			end
-		end)
-	end)
+        if InputType ~= Enum.UserInputType.MouseButton1 and InputType ~= Enum.UserInputType.Touch then
+            return
+        end
+
+        if ActiveInput then
+            return
+        end
+
+        ActiveInput = Input
+        UpdatePointer(Input)
+
+        ChangedConnection = InputService.InputChanged:Connect(function(ChangedInput)
+            if not ActiveInput then
+                return
+            end
+
+            if ActiveInput.UserInputType == Enum.UserInputType.MouseButton1 then
+                if ChangedInput.UserInputType == Enum.UserInputType.MouseMovement then
+                    UpdatePointer(ChangedInput)
+                end
+            elseif ChangedInput == ActiveInput then
+                UpdatePointer(ChangedInput)
+            end
+        end)
+
+        EndedConnection = InputService.InputEnded:Connect(function(EndedInput)
+            local IsMouseRelease = ActiveInput
+                and ActiveInput.UserInputType == Enum.UserInputType.MouseButton1
+                and EndedInput.UserInputType == Enum.UserInputType.MouseButton1
+            local IsTouchRelease = EndedInput == ActiveInput
+
+            if IsMouseRelease or IsTouchRelease then
+                ActiveInput = nil
+
+                if ChangedConnection then
+                    ChangedConnection:Disconnect()
+                    ChangedConnection = nil
+                end
+
+                if EndedConnection then
+                    EndedConnection:Disconnect()
+                    EndedConnection = nil
+                end
+            end
+        end)
+    end)
 end
 
 local function CircleAnim(GuiObject, EndColour, StartColour, ScreenPosition)
@@ -2392,6 +2411,17 @@ function Material.Load(Config)
 			SliderTracker.Position = UDim2.fromScale(0,1) + UDim2.fromOffset(10,-10)
 			SliderTracker.Parent = Slider
 
+			-- Larger transparent hitbox so the thin slider line is easy to click.
+			local SliderHitbox = Objects.new("Frame")
+			SliderHitbox.Name = "SliderHitbox"
+			SliderHitbox.BackgroundTransparency = 1
+			SliderHitbox.BorderSizePixel = 0
+			SliderHitbox.Active = true
+			SliderHitbox.Size = UDim2.new(1, -20, 0, 24)
+			SliderHitbox.Position = UDim2.new(0, 10, 1, -21)
+			SliderHitbox.ZIndex = 49
+			SliderHitbox.Parent = Slider
+
 			local SliderFill = SliderTracker:Clone()
 			SliderFill.BackgroundTransparency = 1
 			SliderFill.Position = UDim2.fromScale(0,0)
@@ -2428,7 +2458,7 @@ function Material.Load(Config)
 			TweenService:Create(SliderFill, TweenInfo.new(0.5), {BackgroundTransparency = 0}):Play()
 			TweenService:Create(SliderDot, TweenInfo.new(0.5), {ImageTransparency = 0}):Play()
 
-			TrackPointer(SliderTracker, function(Position)
+			TrackPointer(SliderHitbox, function(Position)
 				local Px = GetXY(SliderTracker, Position)
 				local SizeFromScale = (MinSize + (MaxSize - MinSize)) * Px
 				local Power = 10 ^ SliderPrecision
@@ -2467,7 +2497,7 @@ function Material.Load(Config)
 			end
 
             function SliderLibrary:GetValue()
-                return SliderValue
+                return tonumber(SliderValue.Text)
             end
 
 			function SliderLibrary:SetMin(Value)
