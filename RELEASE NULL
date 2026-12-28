@@ -3,7 +3,8 @@ if getgenv().Loaded  then
 else loadstring(game:HttpGet("https://raw.githubusercontent.com/funkygonorheraaa/adding-onto-nullware-emotes333/refs/heads/main/github%20store%20my%20code%20where%20i%20can%20loadstring%20it"))() 
 end
 getgenv().Loaded = true -- ha pesky ac cant detect this
-local Material = loadstring(game:HttpGet("https://raw.githubusercontent.com/Kinlei/MaterialLua/master/Module.lua"))()
+--local Material = loadstring(game:HttpGet("https://raw.githubusercontent.com/Kinlei/MaterialLua/master/Module.lua"))()
+local Material = loadstring(game:HttpGet("https://github.com/funkygonorheraaa/adding-onto-nullware-emotes333/raw/refs/heads/main/fork%20of%20material%20libary"))() -- oh boy i hope this doenst break everything
 local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
 local StarterGui = game:GetService("StarterGui")
